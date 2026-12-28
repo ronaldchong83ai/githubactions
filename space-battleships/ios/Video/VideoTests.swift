@@ -88,27 +88,28 @@ final class VideoTests: XCTestCase {
         print("VIDEO purchases:", session.allTransactions().map(\.productIdentifier))
     }
 
-    /// The system's purchase sheet belongs to another process, which one depends on iOS.
+    /// The system's purchase sheet stays upright while the game is sideways, and its
+    /// buttons can't be looked up, so press where Purchase is (iPhone 17 Pro Max).
     @MainActor
     private func confirmPurchase() {
-        sleep(4)
-        let hosts = [XCUIApplication(bundleIdentifier: "com.apple.springboard"), app!,
-                     XCUIApplication(bundleIdentifier: "com.apple.ios.StoreKitUIService")]
-        for labels in [["Purchase", "Buy", "Confirm", "Subscribe"], ["OK", "Done"]] {
-            var tapped = false
-            for _ in 0..<4 where !tapped {
-                for host in hosts where !tapped && host.state != .notRunning && host.state != .unknown {
-                    let hit = host.buttons.matching(NSPredicate(format: "label IN %@", labels)).firstMatch
-                    if hit.exists {
-                        print("VIDEO tapped", hit.label, "in", host)
-                        hit.tap()
-                        tapped = true
-                    }
+        sleep(6)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for attempt in 1...3 where !button("QUIT BATTLE").exists {
+            let wide = springboard.frame.width > springboard.frame.height
+            print("VIDEO purchase press", attempt, springboard.frame)
+            springboard.coordinate(withNormalizedOffset: .zero)
+                .withOffset(wide ? CGVector(dx: 901, dy: 220) : CGVector(dx: 220, dy: 901)).tap()
+            sleep(5)
+            // "You're all set"
+            for host in [springboard, app!] {
+                let ok = host.buttons["OK"].firstMatch
+                if ok.exists {
+                    print("VIDEO OK in", host)
+                    ok.tap()
+                    sleep(3)
                 }
-                sleep(1)
             }
-            if !tapped { print("VIDEO nothing to tap for", labels, "\n", hosts[0].debugDescription.prefix(6000)) }
-            sleep(3)
         }
+        print("VIDEO springboard buttons:", springboard.buttons.allElementsBoundByIndex.prefix(20).map(\.label))
     }
 }
