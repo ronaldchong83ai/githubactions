@@ -1,0 +1,43 @@
+# Records a play-through of the iPhone app in the simulator, for App Review.
+# Manual only.
+name: Space Battleships - iPhone video
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  video:
+    runs-on: macos-26
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: space-battleships
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record
+        run: |
+          set -o pipefail
+          node tools/build-ios-www.js
+          brew install --quiet xcodegen
+          (cd ios && xcodegen)
+          mkdir out
+          SIM=$(xcrun simctl list devices available | grep -m1 'iPhone 17 Pro Max' | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl bootstatus "$SIM" -b
+          xcrun simctl getenv "$SIM" SIMULATOR_RUNTIME_VERSION | tee out/ios-version.txt
+          # no first-use keyboard tip over the menu
+          xcrun simctl spawn "$SIM" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+          args=(-project ios/SpaceBattleships.xcodeproj -scheme Video -destination "id=$SIM" -derivedDataPath build)
+          xcodebuild "${args[@]}" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual build-for-testing | tail -30
+          xcrun simctl io "$SIM" recordVideo --codec=hevc --force out/raw.mov & REC=$!
+          export TEST_RUNNER_SB_SCRIPT="window.SB_FLY_AFTER = 24000; $(cat tools/ios-shots.js)"
+          code=0
+          xcodebuild "${args[@]}" test-without-building > out/test.log 2>&1 || code=$?
+          kill -INT $REC; wait $REC || true
+          grep -E 'VIDEO|error:|Test Case' out/test.log | cut -c1-400
+          exit $code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: video
+          path: space-battleships/out
+          retention-days: 1   # big files, small free allowance

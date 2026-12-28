@@ -1,0 +1,63 @@
+# Signs the iPhone app and sends it to TestFlight. Manual only.
+name: Space Battleships - iPhone build
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: space-battleships
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate project
+        run: |
+          node tools/build-ios-www.js
+          brew install --quiet xcodegen
+          cd ios && xcodegen
+      - name: Sign and upload to TestFlight
+        working-directory: space-battleships/ios
+        env:
+          ASC_KEY_P8: ${{ secrets.SB_ASC_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.SB_ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.SB_ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.SB_APPLE_TEAM_ID }}
+          IOS_DIST_P12: ${{ secrets.SB_IOS_DIST_P12 }}
+          IOS_DIST_P12_PASSWORD: ${{ secrets.SB_IOS_DIST_P12_PASSWORD }}
+          IOS_PROFILE: ${{ secrets.SB_IOS_PROFILE }}
+          PROFILE_NAME: Space Battleships App Store
+        run: |
+          set -o pipefail
+          KEY="$RUNNER_TEMP/asc.p8"
+          (umask 077; printf '%s\n' "$ASC_KEY_P8" > "$KEY")
+          # our own certificate and profile: the API key's role has no cloud signing
+          KC="$RUNNER_TEMP/sign.keychain-db"; KCPASS=$(uuidgen); P12="$RUNNER_TEMP/dist.p12"
+          trap 'rm -f "$KEY" "$P12"; security delete-keychain "$KC" || true' EXIT
+          (umask 077; printf %s "$IOS_DIST_P12" | base64 -D > "$P12")
+          security create-keychain -p "$KCPASS" "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KCPASS" "$KC"
+          security import "$P12" -k "$KC" -P "$IOS_DIST_P12_PASSWORD" -T /usr/bin/codesign >/dev/null
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KCPASS" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" login.keychain-db
+          PROFILES="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+          mkdir -p "$PROFILES"
+          printf %s "$IOS_PROFILE" | base64 -D > "$PROFILES/app.mobileprovision"
+          xcodebuild -project SpaceBattleships.xcodeproj -scheme SpaceBattleships -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/app.xcarchive \
+            CURRENT_PROJECT_VERSION="$((GITHUB_RUN_NUMBER + 10))" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" archive | tail -40
+          plutil -create xml1 export.plist
+          plutil -insert method -string app-store-connect export.plist
+          plutil -insert destination -string upload export.plist
+          plutil -insert signingStyle -string manual export.plist
+          plutil -insert signingCertificate -string "Apple Distribution" export.plist
+          /usr/libexec/PlistBuddy -c 'Add :provisioningProfiles dict' \
+            -c "Add :provisioningProfiles:org.duckdns.spacebattleships string $PROFILE_NAME" export.plist
+          plutil -insert teamID -string "$APPLE_TEAM_ID" export.plist
+          xcodebuild -exportArchive -archivePath build/app.xcarchive -exportPath build/export \
+            -exportOptionsPlist export.plist \
+            -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"

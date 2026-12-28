@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<!-- iPhone Safari has no Fullscreen API — these give a fullscreen feel when added to the Home Screen -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Space Battleships">
+<title>Space Battleships — 2.5D Space MOBA</title>
+<meta name="theme-color" content="#05070f">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚀</text></svg>">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="gl"></canvas>
+<canvas id="overlay"></canvas>
+
+<!-- ================= HUD ================= -->
+<div id="hudUi" class="hidden">
+
+  <div id="topLeft">
+    <button id="quitBtn">⏻ QUIT BATTLE</button>
+    <canvas id="radar" width="190" height="190"></canvas>
+    <button id="mapBtn">◈ MAP <span class="key">M</span></button>
+    <div id="goldBox">⬡ <span id="gold">0</span></div>
+    <div id="pips"></div>
+  </div>
+
+  <div id="topCenter">
+    <div id="modeLabel"></div>
+    <div id="clock">0:00</div>
+    <div id="announce"></div>
+  </div>
+
+  <div id="latency">--ms</div>
+
+  <div id="killfeed"></div>
+
+  <div id="ffaBoard" class="hidden"></div>
+
+  <div id="abilities" class="hidden">
+    <div class="ab" id="abMissile" title="Homing missile">
+      <div class="abFill"></div>
+      <span class="abIcon">🚀</span>
+      <span class="abKey">E</span>
+      <span class="abCd"></span>
+    </div>
+    <div class="ab" id="abBoost" title="Engine booster">
+      <div class="abFill"></div>
+      <span class="abIcon">⚡</span>
+      <span class="abKey">SHIFT</span>
+      <span class="abCd"></span>
+    </div>
+    <div class="ab hidden" id="abTorp" title="Heavy torpedo — fires straight ahead">
+      <div class="abFill"></div>
+      <span class="abIcon">🧨</span>
+      <span class="abKey">R</span>
+      <span class="abCd"></span>
+    </div>
+  </div>
+
+  <div id="barsWrap">
+    <div class="barRow" id="shieldRow">
+      <span class="barLabel">SHD</span>
+      <div class="bar shield"><div id="shieldFill"></div></div>
+      <span class="barText" id="shieldText"></span>
+    </div>
+    <div class="barRow">
+      <span class="barLabel">HULL</span>
+      <div class="bar hull"><div id="hullFill"></div></div>
+      <span class="barText" id="hullText"></span>
+    </div>
+  </div>
+
+  <div id="shopHint" class="hidden">Press <b>B</b> — STARBASE SHOP</div>
+
+  <div id="shop" class="hidden">
+    <div id="shopHead">
+      <span id="shopTitle">⬡ STARBASE SHOP</span>
+      <span id="shopGold">⬡ <span id="shopGoldVal">0</span></span>
+    </div>
+    <div id="shopRows"></div>
+    <div id="shopFoot">Press 1–5 to buy · upgrades apply instantly</div>
+  </div>
+
+  <div id="scoreboard" class="hidden"></div>
+
+  <div id="deathOverlay" class="hidden">
+    <div class="deathTitle">SHIP DESTROYED</div>
+    <div class="deathSub">Rebuilding in <span id="deathTimer">5.0s</span></div>
+    <div id="deathTip"></div>
+  </div>
+
+  <div id="endOverlay" class="hidden">
+    <div id="endTitle">VICTORY</div>
+    <div id="endMsg"></div>
+    <div id="endSub"></div>
+  </div>
+
+  <div id="mapOverlay" class="hidden">
+    <div id="mapPanel">
+      <div id="mapTitle">SECTOR MAP <span class="dim">— unexplored space is dark · M to close</span></div>
+      <canvas id="mapCanvas" width="640" height="640"></canvas>
+      <div id="mapLegend">
+        <span><i class="dot" style="background:#42e07a"></i>Allies</span>
+        <span><i class="dot" style="background:#ff5346"></i>Enemies</span>
+        <span><i class="dot" style="background:#ff2e6e"></i>Pirates</span>
+        <span><i class="dot sq" style="background:#35c8ff"></i>Starbase</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="helpBox">
+    <b>CONTROLS</b>
+    <div>W A S D — fly · Mouse — aim · Click / Space — fire</div>
+    <div>B — shop (near base) · M — map · Tab — scores</div>
+    <div>Wheel — zoom · N — sound · H — this help</div>
+    <div>Mk II: E / right-click — missile · SHIFT — booster</div>
+    <b>MISSION</b>
+    <div>Farm pirates &amp; enemy ships for gold, upgrade your ship,</div>
+    <div>max all systems to unlock the Mk II Refit,</div>
+    <div>then push with your fleet and destroy the enemy starbase.</div>
+  </div>
+</div>
+
+<!-- ================= MENU ================= -->
+<div id="menu">
+  <div class="menuCard">
+    <h1>SPACE<span> BATTLESHIPS</span></h1>
+    <input id="nameInput" maxlength="16" placeholder="Captain name" autocomplete="off">
+    <div id="modeCards">
+      <div class="modeCard sel" data-mode="coop">
+        <h3>CO-OP</h3>
+        <p>Team up against the AI armada. Destroy their starbase.</p>
+      </div>
+      <div class="modeCard" data-mode="team">
+        <h3>TEAM BATTLE</h3>
+        <p>Two fleets clash. Auto-balanced with AI wingmen.</p>
+      </div>
+      <div class="modeCard" data-mode="ffa">
+        <h3>FREE FOR ALL</h3>
+        <p>Every captain alone. First to 15 kills wins.</p>
+      </div>
+    </div>
+    <div id="shipLabel">CHOOSE YOUR BATTLESHIP</div>
+    <div id="shipCards"></div>
+    <button id="playBtn">LAUNCH ▶</button>
+    <button id="instrBtn">INSTRUCTIONS</button>
+    <div id="menuMsg"></div>
+    <div class="menuControls">
+      WASD fly · mouse aim · click fire · B shop · M map · Tab scores
+    </div>
+  </div>
+</div>
+
+<!-- ================= INSTRUCTIONS ================= -->
+<div id="payOverlay" class="hidden">
+  <div id="payPanel">
+    <div id="payTitle">KEEP BATTLING</div>
+    <div id="payText"></div>
+    <button id="payBuy" class="payBtn hidden">UNLOCK UNLIMITED BATTLES</button>
+    <button id="payAd" class="payBtn hidden">LOADING AD…</button>
+    <div id="payMsg"></div>
+    <button id="payLeave">BACK TO MENU</button>
+    <button id="payRestore" class="hidden">Restore purchase</button>
+  </div>
+</div>
+
+<div id="instrOverlay" class="hidden">
+  <div id="instrPanel">
+    <div id="instrHead">
+      <span>INSTRUCTIONS</span>
+      <button id="instrClose">✕</button>
+    </div>
+    <div id="instrBody">
+      <b>MISSION</b>
+      <div>Farm pirates &amp; enemy ships for gold, upgrade your ship at your starbase,
+        max all systems to unlock the Mk II Refit, then push with your fleet and
+        destroy the enemy starbase. In Free For All, first to 15 kills wins.</div>
+      <b>SHIPS</b>
+      <div>🚀 Nova Lance — plasma cannons, Mk II homing missile</div>
+      <div>🎯 Hailstorm — autocannons, Mk II swarm missiles hit multiple targets</div>
+      <div>☀ Solar Reaper — pulse lasers, Mk II 3s continuous lance auto-locks the nearest enemy</div>
+      <b>KEYBOARD &amp; MOUSE</b>
+      <div>W A S D — fly · Mouse — aim · Click / Space — fire</div>
+      <div>B — shop (near base) · M — map · Tab — scores</div>
+      <div>Wheel — zoom · N — sound · H — help</div>
+      <div>Mk II: E / right-click — missile · SHIFT — booster</div>
+      <b>TOUCH</b>
+      <div>Left stick — fly · Right stick — aim &amp; fire</div>
+      <div>🚀 missile · ⚡ booster · 🛒 shop · ◈ MAP button</div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= TOUCH CONTROLS ================= -->
+<div id="touchUi" class="hidden">
+  <div id="joyL" class="joy"><div class="joyKnob"></div></div>
+  <div id="joyR" class="joy fire"><div class="joyKnob"></div></div>
+  <div id="tBtns" class="hidden">
+    <button id="tMissile" class="tBtn">🚀</button>
+    <button id="tBoost" class="tBtn">⚡</button>
+    <button id="tTorp" class="tBtn hidden">🧨</button>
+  </div>
+  <div id="tBtnsL">
+    <button id="tShop" class="tBtn small">🛒</button>
+  </div>
+</div>
+
+<div id="dcOverlay" class="hidden">
+  <div class="dcCard">
+    <div>⚠ CONNECTION LOST</div>
+    <div class="dcSub">Reconnecting… your ship is held in battle by an AI pilot.</div>
+    <button id="dcReload">RECONNECT NOW</button>
+  </div>
+</div>
+
+<script src="/shared/constants.js"></script>
+<script src="js/device.js"></script>
+<script src="js/mini3d.js"></script>
+<script src="js/sfx.js"></script>
+<script src="js/net.js"></script>
+<script src="js/input.js"></script>
+<script src="js/touch.js"></script>
+<script src="js/world3d.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/monetize.js"></script>
+<script src="js/main.js"></script>
+<script>
+  // installability (PWA / Play TWA); harmless over plain http on localhost
+  if ('serviceWorker' in navigator)
+    addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+</script>
+</body>
+</html>

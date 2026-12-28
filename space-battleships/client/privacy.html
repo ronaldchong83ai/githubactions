@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy — Space Battleships</title>
+<style>
+  :root { color-scheme: dark; }
+  body {
+    margin: 0; padding: 2.5rem 1.25rem 4rem;
+    background: #060814; color: #cdd6f4;
+    font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 46rem; margin: 0 auto; }
+  h1 { font-size: 1.9rem; margin: 0 0 .25rem; color: #7fdcff; letter-spacing: .01em; }
+  h2 { font-size: 1.15rem; margin: 2.2rem 0 .6rem; color: #ffd76b; }
+  .sub { color: #7c86a8; margin: 0 0 2rem; font-size: .95rem; }
+  ul { padding-left: 1.2rem; }
+  li { margin: .35rem 0; }
+  code {
+    background: #121734; border: 1px solid #222a52; border-radius: 4px;
+    padding: .1rem .35rem; font-size: .88em; color: #9fe7ff;
+  }
+  a { color: #7fdcff; }
+  .box {
+    background: #0c1024; border: 1px solid #1c2350; border-radius: 8px;
+    padding: 1rem 1.15rem; margin: 1.2rem 0;
+  }
+  footer { margin-top: 3rem; color: #667; font-size: .85rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Privacy Policy</h1>
+  <p class="sub">Space Battleships (<code>org.duckdns.spacebattleships</code>) — last updated 27 December 2026</p>
+
+  <p>Space Battleships is a multiplayer game for the web, Android and iPhone. The Android app
+  opens <a href="https://space-battle-ships.duckdns.org">space-battle-ships.duckdns.org</a>
+  full screen, and the iPhone app (App ID 6852749973) carries its own copy of the game.
+  Battles run on that server. This policy covers all three.</p>
+
+  <div class="box">
+    <strong>The short version:</strong> there are no accounts, no ads and no analytics.
+    The only thing you give the game is a display name you type in yourself. Purchases
+    are handled by Apple or Google, and we never see your payment details.
+  </div>
+
+  <h2>What the game collects</h2>
+  <ul>
+    <li><strong>A display name you choose.</strong> It is sent to the game server and
+    shown to other players in your match, in the kill feed, and on the in-game
+    leaderboard. You can type anything; it does not have to be your real name.</li>
+    <li><strong>Live gameplay state</strong> — your ship's position, hull, gold, upgrades,
+    kills and deaths. This is held in the server's memory for the duration of the match
+    and is discarded when the match ends or you disconnect. It is never written to disk
+    and there is no database.</li>
+  </ul>
+
+  <h2>What is stored on your device</h2>
+  <p>The game uses your browser's local storage so that reopening the app resumes
+  where you left off. Nothing here is sent anywhere except your display name and ship
+  choice when you join a battle:</p>
+  <ul>
+    <li><code>sb_session</code> — a random session token plus the mode, name and ship of
+    the battle you are in, so a reload rejoins the same match.</li>
+    <li><code>sb_name</code> — the last display name you used.</li>
+    <li><code>sb_ship</code> — the battleship you last picked.</li>
+    <li><code>sb_muted</code> — whether you turned sound off.</li>
+    <li><code>sb_started</code>, <code>sb_passes</code>, <code>sb_unlimited</code> — in the
+    apps, how many battles you have started and whether unlimited battles are unlocked.</li>
+  </ul>
+  <p>Clearing the app's storage, or uninstalling it, removes all of this.</p>
+
+  <h2>Purchases</h2>
+  <p>The apps may offer a one-time "Unlimited battles" unlock. Apple (App Store) or Google
+  (Google Play) takes the payment under its own privacy policy. We never receive your name,
+  card or billing details.</p>
+  <ul>
+    <li><strong>iPhone:</strong> the app checks the purchase with Apple on your device.
+    Nothing about it is sent to our server.</li>
+    <li><strong>Android:</strong> Google's purchase token is sent to our server, which
+    confirms it with Google. The token is not stored.</li>
+  </ul>
+
+  <h2>Server logs</h2>
+  <ul>
+    <li>The game server writes a line when a player joins or leaves a battle, which
+    includes the display name used.</li>
+    <li>The web server (nginx) keeps standard access logs, which include IP addresses,
+    as every web server does.</li>
+  </ul>
+  <p>These logs exist to operate, debug and secure the service. Web server logs are deleted
+  automatically after about 14 days. The game server's log is kept until we clear it; you can
+  ask us to remove a display name from it. Logs are not used to build profiles, not linked to
+  any identity, and not shared with anyone.</p>
+
+  <h2>What the game does <em>not</em> do</h2>
+  <ul>
+    <li>No user accounts, sign-in, email addresses or passwords.</li>
+    <li>No advertising and no ad networks.</li>
+    <li>No analytics, tracking pixels or tracking cookies.</li>
+    <li>No access to location, contacts, camera, microphone, photos or files.</li>
+    <li>No payment data: see Purchases above.</li>
+    <li>Nothing is ever sold, rented or shared with third parties.</li>
+  </ul>
+
+  <h2>Children</h2>
+  <p>The game is suitable for a general audience and is not directed at children under
+  13. It does not knowingly collect personal information from children. Because players
+  can type a free-form display name that other players see, we ask that you do not enter
+  a real name or any other personal detail.</p>
+
+  <h2>Your choices</h2>
+  <ul>
+    <li>Change your display name at any time on the menu screen before launching.</li>
+    <li>Clear the app's storage (Android: App info → Storage → Clear data) or uninstall
+    the app to remove everything stored on your device.</li>
+    <li>Because no account exists and no gameplay data is retained after a match, there
+    is no stored profile to request or delete. To ask about server log entries, use the
+    contact address below.</li>
+  </ul>
+
+  <h2>Changes to this policy</h2>
+  <p>If this policy changes, the updated version will be posted at this URL with a new
+  date at the top.</p>
+
+  <h2>Contact</h2>
+  <p>Questions about this policy or the game:
+  <a href="mailto:photoschongfamily@gmail.com">photoschongfamily@gmail.com</a></p>
+
+  <footer>Space Battleships · <a href="https://space-battle-ships.duckdns.org">Play the game</a></footer>
+</main>
+</body>
+</html>

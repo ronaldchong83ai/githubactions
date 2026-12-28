@@ -1,0 +1,27 @@
+{
+  "identifier" : "5B0A77E5",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "2.99",
+      "familyShareable" : false,
+      "internalID" : "6852750767",
+      "localizations" : [
+        {
+          "description" : "Play as many battles as you like",
+          "displayName" : "Unlimited battles",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "org.duckdns.spacebattleships.unlimited",
+      "referenceName" : "Unlimited battles",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_locale" : "en_US",
+    "_storefront" : "USA"
+  },
+  "subscriptionGroups" : [],
+  "version" : { "major" : 3, "minor" : 0 }
+}
